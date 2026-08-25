@@ -42,6 +42,26 @@ except ImportError:
     MUJOCO_EXCEPTIONS = []
 
 
+def _key_is_obs_modality(key, obs_modality):
+    """
+    Check observation modality without requiring robomimic training config setup.
+
+    Original robomimic initializes ObsUtils from an algo config before environment
+    use. LRB creates environments directly, so fall back to robosuite's observation
+    key naming convention when that global mapping has not been initialized.
+    """
+    if ObsUtils.OBS_KEYS_TO_MODALITIES is not None:
+        return (key in ObsUtils.OBS_KEYS_TO_MODALITIES) and ObsUtils.key_is_obs_modality(
+            key=key,
+            obs_modality=obs_modality,
+        )
+    if obs_modality == "rgb":
+        return key.endswith("_image")
+    if obs_modality == "depth":
+        return key.endswith("_depth")
+    return False
+
+
 class EnvRobosuite(EB.EnvBase):
     """Wrapper class for robosuite environments (https://github.com/ARISE-Initiative/robosuite)"""
     def __init__(
@@ -100,10 +120,14 @@ class EnvRobosuite(EB.EnvBase):
             if kwargs["has_offscreen_renderer"]:
                 # ensure that we select the correct GPU device for rendering by testing for EGL rendering
                 # NOTE: this package should be installed from this link (https://github.com/StanfordVL/egl_probe)
-                import egl_probe
-                valid_gpu_devices = egl_probe.get_available_devices()
-                if len(valid_gpu_devices) > 0:
-                    kwargs["render_gpu_device_id"] = valid_gpu_devices[0]
+                try:
+                    import egl_probe
+                except ImportError:
+                    egl_probe = None
+                if egl_probe is not None:
+                    valid_gpu_devices = egl_probe.get_available_devices()
+                    if len(valid_gpu_devices) > 0:
+                        kwargs["render_gpu_device_id"] = valid_gpu_devices[0]
         else:
             # make sure gripper visualization is turned off (we almost always want this for learning)
             kwargs["gripper_visualization"] = False
@@ -250,10 +274,10 @@ class EnvRobosuite(EB.EnvBase):
             di = self.env._get_observations(force_update=True) if self._is_v1 else self.env._get_observation()
         ret = {}
         for k in di:
-            if (k in ObsUtils.OBS_KEYS_TO_MODALITIES) and ObsUtils.key_is_obs_modality(key=k, obs_modality="rgb"):
+            if _key_is_obs_modality(k, "rgb"):
                 # by default images from mujoco are flipped in height
                 ret[k] = di[k][::-1].copy()
-            elif (k in ObsUtils.OBS_KEYS_TO_MODALITIES) and ObsUtils.key_is_obs_modality(key=k, obs_modality="depth"):
+            elif _key_is_obs_modality(k, "depth"):
                 # by default depth images from mujoco are flipped in height
                 ret[k] = di[k][::-1].copy()
                 if len(ret[k].shape) == 2:

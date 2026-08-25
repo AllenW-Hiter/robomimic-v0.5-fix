@@ -17,7 +17,14 @@ def _load_lang_emb_model():
     global lang_emb_model, tz
 
     if lang_emb_model is None:
-        from transformers import AutoTokenizer, CLIPTextModelWithProjection
+        try:
+            from transformers import AutoTokenizer, CLIPTextModelWithProjection
+        except ImportError as exc:
+            raise ImportError(
+                "Language-conditioned robomimic observations require transformers. "
+                "LRB's robomimic fork keeps transformers optional because the robosuite "
+                "benchmark environments do not need language embeddings."
+            ) from exc
         lang_emb_model = CLIPTextModelWithProjection.from_pretrained(
             tokenizer,
             cache_dir=os.path.expanduser(os.path.join(os.environ.get("HF_HOME", "~/tmp"), "clip"))

@@ -7,11 +7,11 @@ import json
 import numpy as np
 from copy import deepcopy
 
-import gym
+import gymnasium as gym
 try:
     import d4rl
 except:
-    print("WARNING: could not load d4rl environments!")
+    pass
 
 import robomimic.envs.env_base as EB
 import robomimic.utils.obs_utils as ObsUtils
@@ -60,7 +60,12 @@ class EnvGym(EB.EnvBase):
             done (bool): whether the task is done
             info (dict): extra information
         """
-        obs, reward, done, info = self.env.step(action)
+        step_result = self.env.step(action)
+        if len(step_result) == 5:
+            obs, reward, terminated, truncated, info = step_result
+            done = terminated or truncated
+        else:
+            obs, reward, done, info = step_result
         self._current_obs = obs
         self._current_reward = reward
         self._current_done = done
@@ -73,7 +78,8 @@ class EnvGym(EB.EnvBase):
         Returns:
             observation (dict): initial observation dictionary.
         """
-        self._current_obs = self.env.reset()
+        reset_result = self.env.reset()
+        self._current_obs = reset_result[0] if isinstance(reset_result, tuple) else reset_result
         self._current_reward = None
         self._current_done = None
         return self.get_observation(self._current_obs)
@@ -106,9 +112,9 @@ class EnvGym(EB.EnvBase):
             width (int): width of image to render - only used if mode is "rgb_array"
         """
         if mode =="human":
-            return self.env.render(mode=mode, **kwargs)
+            return self.env.render(**kwargs)
         if mode == "rgb_array":
-            return self.env.render(mode="rgb_array", height=height, width=width)
+            return self.env.render()
         else:
             raise NotImplementedError("mode={} is not implemented".format(mode))
 

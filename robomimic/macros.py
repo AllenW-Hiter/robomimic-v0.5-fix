@@ -18,10 +18,6 @@ WANDB_API_KEY = None
 try:
     from robomimic.macros_private import *
 except ImportError:
-    from robomimic.utils.log_utils import log_warning
-    import robomimic
-    log_warning(
-        "No private macro file found!"\
-        "\nIt is recommended to use a private macro file"\
-        "\nTo setup, run: python {}/scripts/setup_macros.py".format(robomimic.__path__[0])
-    )
+    # LRB uses robomimic as a lightweight robosuite environment adapter. Private
+    # user macros are optional and should not emit warnings during task discovery.
+    pass

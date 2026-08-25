@@ -32,13 +32,14 @@ import json
 import argparse
 import numpy as np
 
-import gym
-import d4rl
 import robomimic
 from robomimic.envs.env_gym import EnvGym
 from robomimic.utils.log_utils import custom_tqdm
 
 if __name__ == "__main__":
+    import gymnasium as gym
+    import d4rl
+
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--env",
@@ -140,4 +141,3 @@ if __name__ == "__main__":
     f_sars_grp.attrs["env_args"] = json.dumps(env.serialize(), indent=4)
 
     f_sars.close()
-

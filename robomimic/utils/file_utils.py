@@ -12,17 +12,10 @@ import urllib.request
 import numpy as np
 from collections import OrderedDict
 from tqdm import tqdm
-from huggingface_hub import hf_hub_download
-
-import torch
 
 import robomimic.utils.obs_utils as ObsUtils
 import robomimic.utils.env_utils as EnvUtils
-import robomimic.utils.torch_utils as TorchUtils
 import robomimic.utils.lang_utils as LangUtils
-from robomimic.config import config_factory
-from robomimic.algo import algo_factory
-from robomimic.algo import RolloutPolicy
 
 
 def create_hdf5_filter_key(hdf5_path, demo_keys, key_name):
@@ -196,6 +189,7 @@ def load_dict_from_checkpoint(ckpt_path):
         ckpt_dict (dict): Loaded checkpoint dictionary.
     """
     ckpt_path = os.path.expanduser(ckpt_path)
+    import torch
     if not torch.cuda.is_available():
         ckpt_dict = torch.load(ckpt_path, map_location=lambda storage, loc: storage, weights_only=False)
     else:
@@ -362,6 +356,7 @@ def config_from_checkpoint(algo_name=None, ckpt_path=None, ckpt_dict=None, verbo
         print("============= Loaded Config =============")
         print(json.dumps(config_dict, indent=4))
 
+    from robomimic.config import config_factory
     config = config_factory(algo_name, dic=config_dict)
 
     # lock config to prevent further modifications and ensure missing keys raise errors
@@ -421,9 +416,11 @@ def policy_from_checkpoint(device=None, ckpt_path=None, ckpt_dict=None, verbose=
 
     if device is None:
         # get torch device
+        import robomimic.utils.torch_utils as TorchUtils
         device = TorchUtils.get_torch_device(try_to_use_cuda=config.train.cuda)
 
     # create model and load weights
+    from robomimic.algo import RolloutPolicy, algo_factory
     model = algo_factory(
         algo_name,
         config,
@@ -576,5 +573,6 @@ def download_file_from_hf(repo_id, filename, download_dir, check_overwrite=True)
             assert user_response.lower() in {"yes", "y"}, f"Did not receive confirmation. Aborting download."
 
         # note: fpath is a pointer, so we need to look up the actual path on disk and then move it
+        from huggingface_hub import hf_hub_download
         fpath = hf_hub_download(repo_id=repo_id, filename=filename, repo_type="dataset", cache_dir=td)
         shutil.move(os.path.realpath(fpath), file_to_write)

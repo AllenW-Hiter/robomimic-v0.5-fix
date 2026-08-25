@@ -48,6 +48,11 @@ def algo_name_to_factory_func(algo_name):
     Args:
         algo_name (str): the algorithm name
     """
+    if algo_name not in REGISTERED_ALGO_FACTORY_FUNCS:
+        raise RuntimeError(
+            "robomimic training algorithms are not registered in the LRB fork. "
+            "This fork is intended for robosuite environment construction only."
+        )
     return REGISTERED_ALGO_FACTORY_FUNCS[algo_name]
 
 
